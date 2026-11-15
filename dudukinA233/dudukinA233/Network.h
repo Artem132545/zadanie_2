@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <utility>
 
 class Network
 {
@@ -14,6 +15,7 @@ private:
 
     std::unordered_map<int, Pipe> pipes;
     std::unordered_map<int, Station> stations;
+    std::unordered_map<int, std::pair<int, int>> connections;
 
     std::vector<int> FindPipes();
     std::vector<int> FindStations();
@@ -44,4 +46,7 @@ public:
 
     void SaveInteractive() const;
     void LoadInteractive();
+
+    void ConnectStations();
+    void TopologicalSort() const;
 };
