@@ -73,6 +73,18 @@ void Network::ViewAll() const
 
     for (const auto& item : stations)
         cout << item.second << '\n';
+
+    cout << "CONNECTIONS:\n";
+
+    if (connections.empty())
+        cout << "No connections\n";
+
+    for (const auto& item : connections)
+    {
+        cout << "Pipe " << item.first
+            << ": station " << item.second.first
+            << " -> station " << item.second.second << '\n';
+    }
 }
 
 void Network::EditPipe()
@@ -141,9 +153,14 @@ void Network::DeletePipe()
     readNumber(id, "Enter pipe ID: ", 1);
 
     if (pipes.erase(id))
+    {
+        connections.erase(id);
         cout << "Pipe deleted\n";
+    }
     else
+    {
         cout << "Pipe not found\n";
+    }
 }
 
 void Network::DeleteStation()
@@ -160,9 +177,21 @@ void Network::DeleteStation()
     readNumber(id, "Enter station ID: ", 1);
 
     if (stations.erase(id))
+    {
+        for (auto it = connections.begin(); it != connections.end();)
+        {
+            if (it->second.first == id || it->second.second == id)
+                it = connections.erase(it);
+            else
+                ++it;
+        }
+
         cout << "Station deleted\n";
+    }
     else
+    {
         cout << "Station not found\n";
+    }
 }
 
 vector<int> Network::FindPipes()
@@ -269,7 +298,11 @@ void Network::BatchOperation(const vector<int>& ids)
 
     if (action == 1)
     {
-        deleteObjectsByFilter(pipes, ids);
+        for (int id : ids)
+        {
+            pipes.erase(id);
+            connections.erase(id);
+        }
 
         cout << "Pipes deleted\n";
     }
@@ -310,6 +343,142 @@ void Network::BatchEditPipes()
 }
 
 
+void Network::ConnectStations()
+{
+    if (stations.size() < 2)
+    {
+        cout << "At least two stations are required\n";
+        return;
+    }
+
+    PrintID(stations);
+
+    int fromID, toID, diameter;
+
+    readNumber(fromID, "Input station ID: ", 1);
+    readNumber(toID, "Output station ID: ", 1);
+
+    if (fromID == toID ||
+        stations.find(fromID) == stations.end() ||
+        stations.find(toID) == stations.end())
+    {
+        cout << "Wrong station IDs\n";
+        return;
+    }
+
+    while (true)
+    {
+        readNumber(diameter,
+            "Diameter (500, 700, 1000, 1400): ",
+            500, 1400);
+
+        if (diameter == 500 || diameter == 700 ||
+            diameter == 1000 || diameter == 1400)
+            break;
+
+        cout << "Wrong diameter\n";
+    }
+
+    int pipeID = 0;
+
+    for (const auto& item : pipes)
+    {
+        if (item.second.getDiameter() == diameter &&
+            connections.find(item.first) == connections.end())
+        {
+            pipeID = item.first;
+            break;
+        }
+    }
+
+    if (pipeID == 0)
+    {
+        cout << "No free pipe of this diameter. Create a new pipe:\n";
+
+        Pipe p(nextPipeID++);
+
+        p.Input(diameter);
+
+        pipeID = p.getID();
+
+        pipes.emplace(pipeID, p);
+    }
+
+    connections.emplace(pipeID, make_pair(fromID, toID));
+
+    cout << "Pipe " << pipeID << " connected station "
+        << fromID << " -> station " << toID << '\n';
+}
+
+
+
+void Network::TopologicalSort() const
+{
+    if (stations.empty())
+    {
+        cout << "No stations\n";
+        return;
+    }
+
+    unordered_map<int, int> indegree;
+    unordered_map<int, bool> used;
+    vector<int> result;
+
+    for (const auto& item : stations)
+    {
+        indegree[item.first] = 0;
+        used[item.first] = false;
+    }
+
+    for (const auto& item : connections)
+    {
+        int toID = item.second.second;
+        indegree[toID]++;
+    }
+
+    for (size_t i = 0; i < stations.size(); i++)
+    {
+        int currentID = -1;
+
+        for (const auto& item : stations)
+        {
+            int id = item.first;
+
+            if (!used[id] && indegree[id] == 0)
+            {
+                if (currentID == -1 || id < currentID)
+                    currentID = id;
+            }
+        }
+
+        if (currentID == -1)
+        {
+            cout << "Topological sorting is impossible: cycle detected\n";
+            return;
+        }
+
+        result.push_back(currentID);
+        used[currentID] = true;
+
+        for (const auto& item : connections)
+        {
+            int fromID = item.second.first;
+            int toID = item.second.second;
+
+            if (fromID == currentID)
+                indegree[toID]--;
+        }
+    }
+
+    cout << "Topological order: ";
+
+    for (int id : result)
+        cout << id << " ";
+
+    cout << '\n';
+}
+
+
 
 bool Network::Save(const string& filename) const
 {
@@ -328,6 +497,14 @@ bool Network::Save(const string& filename) const
     {
         file << "STATION\n";
         file << item.second;
+    }
+
+    for (const auto& item : connections)
+    {
+        file << "CONNECTION\n"
+            << item.first << '\n'
+            << item.second.first << '\n'
+            << item.second.second << '\n';
     }
 
     file << "NEXT_PIPE_ID\n";
@@ -352,6 +529,7 @@ bool Network::Load(const string& filename)
 
     pipes.clear();
     stations.clear();
+    connections.clear();
 
     string type;
 
@@ -388,6 +566,24 @@ bool Network::Load(const string& filename)
 
             if (savedID >= nextStationID)
                 nextStationID = savedID + 1;
+        }
+        else if (type == "CONNECTION")
+        {
+            int pipeID, fromID, toID;
+
+            if (!(file >> pipeID >> fromID >> toID))
+                return false;
+
+            file.ignore(10000, '\n');
+
+            if (pipes.find(pipeID) == pipes.end() ||
+                stations.find(fromID) == stations.end() ||
+                stations.find(toID) == stations.end() ||
+                fromID == toID ||
+                connections.find(pipeID) != connections.end())
+                return false;
+
+            connections.emplace(pipeID, make_pair(fromID, toID));
         }
         else if (type == "NEXT_PIPE_ID")
         {
