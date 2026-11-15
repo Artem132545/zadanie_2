@@ -1,4 +1,3 @@
-
 #include "Util.h"
 #include <cstdlib>
 #include <cstdio>
@@ -112,7 +111,7 @@ char Get_class_station()
             return value[0];
 
         if (cin.eof())
-            exit(1);
+            exit(1);//!!!
 
         cout << "Wrong action. Enter a, b or c" << endl;
     }
@@ -134,9 +133,7 @@ bool FilterStation(const Station& s, const StationFilter& f)
     bool name_ok = f.name.empty() ||
         s.Get_name().find(f.name) != string::npos;
 
-    double percent = s.Get_unused_percent();
+    double percent = s.Get_percent();
 
-    return name_ok &&
-        percent >= f.min_percent &&
-        percent <= f.max_percent;
+    return name_ok &&percent >= f.min_percent &&percent <= f.max_percent;
 }

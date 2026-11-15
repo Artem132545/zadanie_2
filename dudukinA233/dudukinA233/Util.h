@@ -30,11 +30,11 @@ public:
 };
 
 template <typename T>
-void readValidNumber(T& value, const std::string& prompt,const T& a, const T& b = std::numeric_limits<T>::max())
+void readNumber(T& value, const std::string& text,const T& a, const T& b = std::numeric_limits<T>::max())
 {
     while (true)
     {
-        std::cout << prompt;
+        std::cout << text;
 
         if (std::cin.peek() == EOF)
             std::exit(1);
@@ -74,11 +74,11 @@ void readValidNumber(T& value, const std::string& prompt,const T& a, const T& b 
     }
 }
 
-inline void readValidName(std::string& name,const std::string& prompt)
+inline void readName(std::string& name,const std::string& text)
 {
     while (true)
     {
-        std::cout << prompt;
+        std::cout << text;
 
         if (!std::getline(std::cin, name))
             std::exit(1);
@@ -170,7 +170,7 @@ inline std::vector<int> inputSpecificIDs(const std::vector<int>& found_result)
     {
         int id;
 
-        readValidNumber(id, "Enter ID (0 - finish): ", 0);
+        readNumber(id, "Enter ID (0 - finish): ", 0);
 
         if (id == 0)
             break;

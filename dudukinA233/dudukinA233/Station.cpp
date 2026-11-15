@@ -1,112 +1,86 @@
 #include "Station.h"
 #include "Util.h"
-
-#include <iostream>
-#include <string>
+#include <cmath>
 
 using namespace std;
 
-int Station::Next_id_S = 1;
-
-Station::Station() : id(Next_id_S++), Name(""),
-count_workshops_all(0), count_in_work(0), class_station('a')
+Station::Station(int id)
 {
+    stationID = id;
+    stationName = "";
+    allWorkshops = 0;
+    workingWorkshops = 0;
+    stationClass = 'a';
 }
 
-int Station::Get_id() const
+
+int Station::getID() const
 {
-    return id;
+    return stationID;
 }
 
-const string& Station::Get_name() const
+string Station::getName() const
 {
-    return Name;
+    return stationName;
 }
 
-double Station::Get_unused_percent() const
+double Station::getUnusedWorkshops() const
 {
-    if (count_workshops_all == 0)
-        return 0.0;
+    if (allWorkshops == 0)
+        return 0;
 
-    return 100.0 * (count_workshops_all - count_in_work)
-        / count_workshops_all;
+    return 100.0 * (allWorkshops - workingWorkshops) / allWorkshops;
+}
+
+void Station::editTotalWorkingShops(double workshopPercentage)
+{
+    workingWorkshops = static_cast<int>(floor(allWorkshops * workshopPercentage / 100));
 }
 
 istream& operator>>(istream& in, Station& s)
 {
-    cout << "Enter station name: ";
-    s.Name = Get_name();
+    readName(s.stationName, "Enter station name: ");
 
-    cout << "Total workshops: ";
-    s.count_workshops_all = Get_positive_numb();
+    readNumber(s.allWorkshops, "Total workshops: ", 1);
 
-    cout << "Working workshops: ";
-    s.count_in_work = Get_int_range(0, s.count_workshops_all);
+    readNumber(s.workingWorkshops,"Working workshops: ", 0, s.allWorkshops);
 
-    cout << "Station class (a, b, c): ";
-    s.class_station = Get_class_station();
+    readNumber(s.stationClass,"Station class (a, b, c): ", 'a', 'c');
 
     return in;
 }
 
+ifstream& operator>>(ifstream& inF, Station& s)
+{
+    getline(inF, s.stationName);
+
+    inF >> s.allWorkshops
+        >> s.workingWorkshops
+        >> s.stationClass;
+
+    return inF;
+}
+
 ostream& operator<<(ostream& out, const Station& s)
 {
-    out << "Station ID: " << s.id << '\n'
-        << "Name: " << s.Name << '\n'
-        << "Total workshops: " << s.count_workshops_all << '\n'
-        << "Working workshops: " << s.count_in_work << '\n'
-        << "Class: " << s.class_station << '\n';
+    out << "Station ID: " << s.stationID << '\n'
+        << "Name: " << s.stationName << '\n'
+        << "Total workshops: " << s.allWorkshops << '\n'
+        << "Working workshops: " << s.workingWorkshops << '\n'
+        << "Class: " << s.stationClass << '\n'
+        << "Unused workshops: "
+        << s.getUnusedWorkshops() << "%\n";
 
     return out;
 }
 
-void Station::Edit_S()
+ofstream& operator<<(ofstream& outF, const Station& s)
 {
-    cout << "New station name: ";
-    Name = ::Get_name();
+   outF << s.stationID << '\n'
+        << s.stationName << '\n'
+        << s.allWorkshops << '\n'
+        << s.workingWorkshops << '\n'
+        << s.stationClass << '\n';
 
-    cout << "Total workshops: ";
-    count_workshops_all = Get_positive_numb();
-
-    cout << "Working workshops: ";
-    count_in_work = Get_int_range(0, count_workshops_all);
-
-    cout << "Station class (a, b, c): ";
-    class_station = Get_class_station();
-}
-
-void Station::SaveToFile(ostream& out) const
-{
-    out << "STATION\n"
-        << id << '\n'
-        << Name << '\n'
-        << count_workshops_all << '\n'
-        << count_in_work << '\n'
-        << class_station << '\n';
-}
-
-bool Station::LoadFromFile(istream& file)
-{
-    file >> id;
-
-    file.ignore(10000, '\n');
-
-    getline(file, Name);
-
-    file >> count_workshops_all >> count_in_work >> class_station;
-
-    file.ignore(10000, '\n');
-
-    return bool(file);
-}
-
-void Station::CalcMaxId(const unordered_map<int, Station>& css)
-{
-    Next_id_S = 1;
-
-    for (const auto& [id, s] : css)
-    {
-        if (id >= Next_id_S)
-            Next_id_S = id + 1;
-    }
+    return outF;
 }

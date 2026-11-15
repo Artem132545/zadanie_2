@@ -1,38 +1,33 @@
-#ifndef PIPE_H
-#define PIPE_H
-
+#pragma once
 #include <iostream>
+#include <fstream>
 #include <string>
-#include <unordered_map>
 
 class Pipe
 {
 private:
-    int id;
-    std::string Name_KM;
-    int d;
-    int length;
+    int pipeID;
+    std::string pipeName;
+    double pipeLength;
+    int pipeDiameter;
     bool repair;
 
 public:
-    static int Next_id_P;
 
-    Pipe();
+    explicit Pipe(int id);
 
-    int Get_id() const;
-    const std::string& Get_name() const;
-    bool Is_repair() const;
-    void Set_repair(bool value);
-    void Edit_P();
+    int getDiameter() const;
+    void Input(int fixedDiameter = 0);
 
-    void SaveToFile(std::ostream& out) const;
-    bool LoadFromFile(std::istream& file);
+    int getID() const;
+    std::string getName() const;
+    bool getUnderRepair() const;
 
-    static void CalcMaxId(const std::unordered_map<int, Pipe>& pipes);
+    void editUnderRepair();
 
     friend std::istream& operator>>(std::istream& in, Pipe& p);
+    friend std::ifstream& operator>>(std::ifstream& inF, Pipe& p);
+
     friend std::ostream& operator<<(std::ostream& out, const Pipe& p);
+    friend std::ofstream& operator<<(std::ofstream& outF, const Pipe& p);
 };
-
-
-#endif

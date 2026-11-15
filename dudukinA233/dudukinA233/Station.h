@@ -1,38 +1,29 @@
-#ifndef STATION_H
-#define STATION_H
-
+#pragma once
 #include <iostream>
+#include <fstream>
 #include <string>
-#include <unordered_map>
 
 class Station
 {
 private:
-    int id;
-    std::string Name;
-    int count_workshops_all;
-    int count_in_work;
-    char class_station;
+    int stationID;
+    std::string stationName;
+    int allWorkshops;
+    int workingWorkshops;
+    char stationClass;
 
 public:
-    static int Next_id_S;
+    explicit Station(int id);
 
-    Station();
+    int getID() const;
+    std::string getName() const;
+    double getUnusedWorkshops() const;
 
-    int Get_id() const;
-    const std::string& Get_name() const;
-    double Get_unused_percent() const;
-    void Edit_S();
-
-    void SaveToFile(std::ostream& out) const;
-    bool LoadFromFile(std::istream& file);
-
-    static void CalcMaxId(const std::unordered_map<int, Station>& css);
+    void editTotalWorkingShops(double workshopPercentage);
 
     friend std::istream& operator>>(std::istream& in, Station& s);
+    friend std::ifstream& operator>>(std::ifstream& inF, Station& s);
+
     friend std::ostream& operator<<(std::ostream& out, const Station& s);
-
-    
+    friend std::ofstream& operator<<(std::ofstream& outF, const Station& s);
 };
-
-#endif
