@@ -21,15 +21,15 @@ void Menu()
         << "10. Search pipes\n"
         << "11. Search stations\n"
         << "12. Batch edit/delete pipes\n"
-        << "0. Exit\n"
-        << "Choose action: ";
+        << "13. Connect stations by pipe\n"
+        << "14. Topological sort\n"
+        << "0. Exit\n";
 }
 
 
 int main()
 {
-    string time = std::format("{:%d_%m_%Y %H_%M_%OS}",
-        std::chrono::system_clock::now());
+    string time = std::format("{:%d_%m_%Y_%H_%M_%OS}",std::chrono::system_clock::now());
 
     ofstream logfile("log_" + time + ".txt");
 
@@ -43,8 +43,8 @@ int main()
     while (true)
     {
         Menu();
-
-        int action = Get_number();
+        int action;
+        readNumber(action, "Choose action: ", 0, 14);
 
         switch (action)
         {
@@ -60,6 +60,8 @@ int main()
         case 10: network.SearchPipes(); break;
         case 11: network.SearchStations(); break;
         case 12: network.BatchEditPipes(); break;
+        case 13: network.ConnectStations(); break;
+        case 14: network.TopologicalSort(); break;
 
         case 0:
             return 0;
