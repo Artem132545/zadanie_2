@@ -1,5 +1,7 @@
 #include "Pipe.h"
 #include "Util.h"
+#include <cmath>
+#include <limits>
 
 using namespace std;
 
@@ -34,6 +36,30 @@ int Pipe::getDiameter() const
     return pipeDiameter;
 }
 
+double Pipe::getWeight() const
+{
+    if (repair || !std::isfinite(pipeLength) || pipeLength < 1.0)
+        return numeric_limits<double>::infinity();
+
+    return pipeLength;
+}
+
+int Pipe::getCapacity() const
+{
+    if (repair || !std::isfinite(pipeLength) ||
+        pipeLength < 1.0 || !isValidDiameter(pipeDiameter))
+        return 0;
+
+    const double K = 1000000.0;
+
+    double d = pipeDiameter / 1000.0;
+    double l = pipeLength * 1000.0;
+
+    double capacity = K * sqrt(pow(d, 5) / l);
+
+    return static_cast<int>(round(capacity));
+}
+
 void Pipe::editUnderRepair()
 {
     repair = !repair;
@@ -63,7 +89,9 @@ ostream& operator<<(ostream& out, const Pipe& p)
         << "Length: " << p.pipeLength << '\n'
         << "Diameter: " << p.pipeDiameter << '\n'
         << "Under repair: "
-        << (p.repair ? "yes" : "no") << '\n';
+        << (p.repair ? "yes" : "no") << '\n'
+        << "Capacity: " << p.getCapacity() << '\n'
+        << "Weight: " << p.getWeight() << '\n';
 
     return out;
 }
@@ -83,26 +111,18 @@ void Pipe::Input(int fixedDiameter)
 {
     readName(pipeName, "Enter pipe name: ");
 
-    readNumber(pipeLength, "Enter pipe length: ", 1.0);
+    readNumber(pipeLength, "Enter pipe length (km): ", 1.0);
 
     if (fixedDiameter == 0)
     {
-        while (true)
-        {
-            readNumber(pipeDiameter,
-                "Enter pipe diameter (500, 700, 1000, 1400): ",
-                500, 1400);
-
-            if (pipeDiameter == 500 || pipeDiameter == 700 ||pipeDiameter == 1000 || pipeDiameter == 1400)
-                break;
-
-            cout << "Wrong diameter\n";
-        }
+        readDiameter(pipeDiameter);
     }
     else
     {
         pipeDiameter = fixedDiameter;
     }
 
-    readNumber(repair,"Under repair (0 - no, 1 - yes): ",false, true);
+    readNumber(repair,
+        "Under repair (0 - no, 1 - yes): ",
+        false, true);
 }
