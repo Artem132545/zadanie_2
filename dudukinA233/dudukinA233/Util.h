@@ -39,9 +39,7 @@ void readNumber(T& value, const std::string& text,const T& a, const T& b = std::
         if (std::cin.peek() == EOF)
             std::exit(1);
 
-        if (std::cin.peek() == ' ' ||
-            std::cin.peek() == '\t' ||
-            std::cin.peek() == '\n')
+        if (std::cin.peek() == ' ' || std::cin.peek() == '\t' ||std::cin.peek() == '\n')
         {
             std::cout << "Wrong input" << std::endl;
             std::cin.ignore(10000, '\n');
@@ -74,6 +72,34 @@ void readNumber(T& value, const std::string& text,const T& a, const T& b = std::
     }
 }
 
+inline bool isValidDiameter(int diameter)
+{
+    const int diameters[] = { 500, 700, 1000, 1400 };
+
+    for (int d : diameters)
+    {
+        if (d == diameter)
+            return true;
+    }
+
+    return false;
+}
+
+inline void readDiameter(int& diameter)
+{
+    while (true)
+    {
+        readNumber(diameter,
+            "Enter diameter (500, 700, 1000, 1400): ",
+            500, 1400);
+
+        if (isValidDiameter(diameter))
+            return;
+
+        std::cout << "Wrong diameter\n";
+    }
+}
+
 inline void readName(std::string& name,const std::string& text)
 {
     while (true)
@@ -83,11 +109,7 @@ inline void readName(std::string& name,const std::string& text)
         if (!std::getline(std::cin, name))
             std::exit(1);
 
-        if (name.empty() ||
-            name.front() == ' ' ||
-            name.front() == '\t' ||
-            name.back() == ' ' ||
-            name.back() == '\t')
+        if (name.empty() ||name.front() == ' ' ||name.front() == '\t' ||name.back() == ' ' || name.back() == '\t')
         {
             std::cout << "Wrong name" << std::endl;
             continue;
