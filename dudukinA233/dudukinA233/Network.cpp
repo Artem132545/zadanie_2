@@ -2,6 +2,8 @@
 #include <iostream>
 #include <fstream>
 #include "Util.h"
+#include <limits>
+#include <queue>
 
 using namespace std;
 
@@ -264,13 +266,11 @@ vector<int> Network::FindStations()
 
         if (comparison == 1)
         {
-            found = findAndOutputObjectsByFilter(
-                stations, checkLessWorkshops, percent);
+            found = findAndOutputObjectsByFilter(stations, checkLessWorkshops, percent);
         }
         else
         {
-            found = findAndOutputObjectsByFilter(
-                stations, checkMoreWorkshops, percent);
+            found = findAndOutputObjectsByFilter(stations, checkMoreWorkshops, percent);
         }
     }
 
@@ -358,33 +358,19 @@ void Network::ConnectStations()
     readNumber(fromID, "Input station ID: ", 1);
     readNumber(toID, "Output station ID: ", 1);
 
-    if (fromID == toID ||
-        stations.find(fromID) == stations.end() ||
-        stations.find(toID) == stations.end())
+    if (fromID == toID ||stations.find(fromID) == stations.end() ||stations.find(toID) == stations.end())
     {
         cout << "Wrong station IDs\n";
         return;
     }
 
-    while (true)
-    {
-        readNumber(diameter,
-            "Diameter (500, 700, 1000, 1400): ",
-            500, 1400);
-
-        if (diameter == 500 || diameter == 700 ||
-            diameter == 1000 || diameter == 1400)
-            break;
-
-        cout << "Wrong diameter\n";
-    }
+    readDiameter(diameter);
 
     int pipeID = 0;
 
     for (const auto& item : pipes)
     {
-        if (item.second.getDiameter() == diameter &&
-            connections.find(item.first) == connections.end())
+        if (item.second.getDiameter() == diameter && connections.find(item.first) == connections.end())
         {
             pipeID = item.first;
             break;
@@ -436,7 +422,7 @@ void Network::TopologicalSort() const
         indegree[toID]++;
     }
 
-    for (size_t i = 0; i < stations.size(); i++)
+    for (int i = 0; i < static_cast<int>(stations.size()); i++)
     {
         int currentID = -1;
 
@@ -478,6 +464,220 @@ void Network::TopologicalSort() const
     cout << '\n';
 }
 
+
+bool Network::ReadStationPair(int& fromID, int& toID) const
+{
+    if (stations.size() < 2)
+    {
+        cout << "At least two stations are required\n";
+        return false;
+    }
+
+    PrintID(stations);
+
+    readNumber(fromID, "Input station ID: ", 1);
+    readNumber(toID, "Output station ID: ", 1);
+
+    if (fromID == toID ||
+        stations.find(fromID) == stations.end() ||
+        stations.find(toID) == stations.end())
+    {
+        cout << "Wrong station IDs\n";
+        return false;
+    }
+
+    return true;
+}
+
+
+void Network::ShortestPath() const
+{
+    int fromID, toID;
+
+    if (!ReadStationPair(fromID, toID))
+        return;
+
+    const double INF = numeric_limits<double>::infinity();
+
+    unordered_map<int, double> dist;
+    unordered_map<int, bool> used;
+    unordered_map<int, int> previousPipe;
+    unordered_map<int, vector<int>> outgoing;
+
+    for (const auto& item : stations)
+    {
+        dist[item.first] = INF;
+        used[item.first] = false;
+    }
+
+    for (const auto& item : connections)
+        outgoing[item.second.first].push_back(item.first);
+
+    dist[fromID] = 0;
+
+    for (int i = 0; i < static_cast<int>(stations.size()); ++i)
+    {
+        int currentID = -1;
+        double best = INF;
+
+        for (const auto& item : stations)
+        {
+            int id = item.first;
+
+            if (!used[id] && dist[id] < best)
+            {
+                best = dist[id];
+                currentID = id;
+            }
+        }
+
+        if (currentID == -1 || currentID == toID)
+            break;
+
+        used[currentID] = true;
+
+        for (int pipeID : outgoing[currentID])
+        {
+            int nextID = connections.at(pipeID).second;
+
+            double weight = pipes.at(pipeID).getWeight();
+
+            if (used[nextID] || weight == INF)
+                continue;
+
+            double newDist = dist[currentID] + weight;
+
+            if (newDist < dist[nextID])
+            {
+                dist[nextID] = newDist;
+                previousPipe[nextID] = pipeID;
+            }
+        }
+    }
+
+    if (dist[toID] == INF)
+    {
+        cout << "Path not found\n";
+        return;
+    }
+
+    vector<int> path;
+
+    int currentID = toID;
+
+    while (currentID != fromID)
+    {
+        int pipeID = previousPipe.at(currentID);
+
+        path.push_back(pipeID);
+
+        currentID = connections.at(pipeID).first;
+    }
+
+    cout << "Shortest path: " << fromID;
+
+    for (int i = static_cast<int>(path.size()) - 1; i >= 0; --i)
+    {
+        int pipeID = path[i];
+
+        cout << " --(pipe " << pipeID << ")--> "
+            << connections.at(pipeID).second;
+    }
+
+    cout << "\nTotal length: " << dist[toID] << " km\n";
+}
+
+
+void Network::MaxFlow() const
+{
+    int fromID, toID;
+
+    if (!ReadStationPair(fromID, toID))
+        return;
+
+    unordered_map<int, unordered_map<int, long long>> residual;
+
+    for (const auto& item : stations)
+        residual[item.first];
+
+    for (const auto& item : connections)
+    {
+        int pipeID = item.first;
+
+        int u = item.second.first;
+        int v = item.second.second;
+
+        int capacity = pipes.at(pipeID).getCapacity();
+
+        if (capacity == 0)
+            continue;
+
+        residual[u][v] += capacity;
+        residual[v][u] += 0;
+    }
+
+    long long maxFlow = 0;
+
+    while (true)
+    {
+        unordered_map<int, int> parent;
+
+        queue<int> q;
+
+        parent[fromID] = fromID;
+
+        q.push(fromID);
+
+        while (!q.empty() &&
+            parent.find(toID) == parent.end())
+        {
+            int u = q.front();
+
+            q.pop();
+
+            for (const auto& edge : residual.at(u))
+            {
+                int v = edge.first;
+
+                if (edge.second > 0 &&
+                    parent.find(v) == parent.end())
+                {
+                    parent[v] = u;
+
+                    q.push(v);
+
+                    if (v == toID)
+                        break;
+                }
+            }
+        }
+
+        if (parent.find(toID) == parent.end())
+            break;
+
+        long long pathFlow = numeric_limits<long long>::max();
+
+        for (int v = toID; v != fromID; v = parent.at(v))
+        {
+            int u = parent.at(v);
+
+            if (residual[u][v] < pathFlow)
+                pathFlow = residual[u][v];
+        }
+
+        for (int v = toID; v != fromID; v = parent.at(v))
+        {
+            int u = parent.at(v);
+
+            residual[u][v] -= pathFlow;
+            residual[v][u] += pathFlow;
+        }
+
+        maxFlow += pathFlow;
+    }
+
+    cout << "Maximum flow: " << maxFlow << " units\n";
+}
 
 
 bool Network::Save(const string& filename) const

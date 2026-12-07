@@ -23,6 +23,8 @@ void Menu()
         << "12. Batch edit/delete pipes\n"
         << "13. Connect stations by pipe\n"
         << "14. Topological sort\n"
+        << "15. Shortest path\n"
+        << "16. Maximum flow\n"
         << "0. Exit\n";
 }
 
@@ -44,7 +46,7 @@ int main()
     {
         Menu();
         int action;
-        readNumber(action, "Choose action: ", 0, 14);
+        readNumber(action, "Choose action: ", 0, 16);
 
         switch (action)
         {
@@ -62,6 +64,8 @@ int main()
         case 12: network.BatchEditPipes(); break;
         case 13: network.ConnectStations(); break;
         case 14: network.TopologicalSort(); break;
+        case 15: network.ShortestPath(); break;
+        case 16: network.MaxFlow(); break;
 
         case 0:
             return 0;

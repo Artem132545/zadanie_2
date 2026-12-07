@@ -19,6 +19,9 @@ public:
     int getDiameter() const;
     void Input(int fixedDiameter = 0);
 
+    double getWeight() const;
+    int getCapacity() const;
+
     int getID() const;
     std::string getName() const;
     bool getUnderRepair() const;

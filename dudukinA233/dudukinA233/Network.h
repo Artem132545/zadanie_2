@@ -21,6 +21,7 @@ private:
     std::vector<int> FindStations();
 
     void BatchOperation(const std::vector<int>& ids);
+    bool ReadStationPair(int& fromID, int& toID) const;
 
     bool Save(const std::string& filename) const;
     bool Load(const std::string& filename);
@@ -49,4 +50,6 @@ public:
 
     void ConnectStations();
     void TopologicalSort() const;
+    void ShortestPath() const;
+    void MaxFlow() const;
 };
